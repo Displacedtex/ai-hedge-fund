@@ -1,0 +1,52 @@
+[flake8]
+max-line-length = 420
+exclude =
+    .venv,
+    __pycache__,
+    .git,
+    alembic
+
+extend-ignore =
+    # whitespace — handled by black
+    E203, W503, W291, W292, W293, W391,
+    # block comment style — upstream uses ## headers
+    E266,
+    # comparison to True/False — upstream style
+    E712,
+    # f-string without placeholders — upstream agents
+    F541,
+    # bare except — common in upstream agent error handling
+    E722,
+    # module-level import not at top — upstream conditional imports
+    E402
+
+per-file-ignores =
+    # Pre-existing unused imports / variables in upstream files
+    app/backend/database/connection.py: F401
+    app/backend/main.py: F401
+    app/backend/repositories/api_key_repository.py: F401
+    app/backend/routes/flow_runs.py: F401
+    app/backend/routes/language_models.py: F401
+    app/backend/routes/ollama.py: F401
+    app/backend/services/backtest_service.py: F841
+    app/backend/services/ollama_service.py: F401
+    src/agents/growth_agent.py: F401
+    src/agents/news_sentiment.py: F401
+    src/agents/portfolio_manager.py: F401
+    src/agents/mohnish_pabrai.py: F841
+    src/agents/rakesh_jhunjhunwala.py: F841
+    src/agents/stanley_druckenmiller.py: F841, E501
+    src/agents/warren_buffett.py: F841
+    src/utils/analysts.py: F401
+    tests/backtesting/integration/conftest.py: F841
+    tests/backtesting/test_portfolio.py: F401
+    tests/test_cache.py: F401
+    src/backtesting/cli.py: F401
+    src/backtesting/controller.py: F401
+    src/backtesting/output.py: F841
+    src/backtesting/types.py: F401
+    src/main.py: F401
+    # Lines exceeding 420 chars in upstream agent prompts
+    src/agents/cathie_wood.py: E501
+    src/agents/phil_fisher.py: E501
+    src/agents/stanley_druckenmiller.py: E501

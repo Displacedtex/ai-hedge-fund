@@ -6,10 +6,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-
 # ---------------------------------------------------------------------------
 # Quantitative Signal Models
 # ---------------------------------------------------------------------------
+
 
 class SignalResult(BaseModel):
     """Output of a single quantitative signal."""
@@ -35,12 +35,11 @@ class QuantSignals(BaseModel):
 # Portfolio Construction Models
 # ---------------------------------------------------------------------------
 
+
 class PortfolioTarget(BaseModel):
     """Output of the portfolio optimizer — target weights."""
 
-    weights: dict[str, float] = Field(
-        default_factory=dict, description="ticker -> target weight (-1 to +1)"
-    )
+    weights: dict[str, float] = Field(default_factory=dict, description="ticker -> target weight (-1 to +1)")
     expected_return: float | None = None
     expected_risk: float | None = None
 
@@ -48,6 +47,7 @@ class PortfolioTarget(BaseModel):
 # ---------------------------------------------------------------------------
 # Execution Models
 # ---------------------------------------------------------------------------
+
 
 class TradeOrder(BaseModel):
     """A single trade to execute."""
