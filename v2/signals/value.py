@@ -46,9 +46,7 @@ class ValueSignal(BaseSignal):
             facts = fd.get_company_facts(ticker)
 
         if not metrics_list:
-            return SignalResult(
-                signal_name=self.name, value=0.0, metadata={"reason": "no_metrics"}
-            )
+            return SignalResult(signal_name=self.name, value=0.0, metadata={"reason": "no_metrics"})
 
         m = metrics_list[0]
         sector = facts.sector if facts else None
@@ -76,13 +74,8 @@ class ValueSignal(BaseSignal):
             scores.append(fcf_score)
 
         # EV/EBITDA: < 10 cheap, > 20 expensive (12 → neutral)
-        if (
-            m.enterprise_value_to_ebitda_ratio is not None
-            and m.enterprise_value_to_ebitda_ratio > 0
-        ):
-            ev_score = self._sigmoid(
-                (12.0 / m.enterprise_value_to_ebitda_ratio) - 1.0, scale=2.0
-            )
+        if m.enterprise_value_to_ebitda_ratio is not None and m.enterprise_value_to_ebitda_ratio > 0:
+            ev_score = self._sigmoid((12.0 / m.enterprise_value_to_ebitda_ratio) - 1.0, scale=2.0)
             components["ev_ebitda_score"] = ev_score
             scores.append(ev_score)
 

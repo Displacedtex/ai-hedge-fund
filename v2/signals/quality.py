@@ -30,9 +30,7 @@ class QualitySignal(BaseSignal):
             metrics_list = fd.get_financial_metrics(ticker, end_date, period="ttm", limit=1)
 
         if not metrics_list:
-            return SignalResult(
-                signal_name=self.name, value=0.0, metadata={"reason": "no_metrics"}
-            )
+            return SignalResult(signal_name=self.name, value=0.0, metadata={"reason": "no_metrics"})
 
         m = metrics_list[0]
         components: dict[str, float] = {}

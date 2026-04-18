@@ -28,11 +28,7 @@ def test_financial_metrics(fd: FDClient, ticker: str) -> None:
     metrics = fd.get_financial_metrics(ticker, PRICE_END, period="ttm", limit=4)
     assert len(metrics) > 0, f"No metrics for {ticker}"
     m = metrics[0]
-    populated = [
-        f for f in ["market_cap", "price_to_earnings_ratio", "return_on_equity",
-                     "gross_margin", "debt_to_equity", "revenue_growth"]
-        if getattr(m, f) is not None
-    ]
+    populated = [f for f in ["market_cap", "price_to_earnings_ratio", "return_on_equity", "gross_margin", "debt_to_equity", "revenue_growth"] if getattr(m, f) is not None]
     periods = [m.report_period for m in metrics]
     print(f"  {ticker} metrics: {len(metrics)} periods  [{periods[-1]} → {periods[0]}]")
     print(f"    Key fields: {', '.join(populated)}")

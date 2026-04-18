@@ -6,7 +6,7 @@ import asyncio
 import os
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -43,6 +43,7 @@ def _require_auth(x_api_key: str | None = Depends(_api_key_header)) -> None:
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _resolve_fd_key(override: str | None, db: Session) -> str | None:
     """Return the Financial Datasets API key from override → DB → env."""
     if override:
@@ -77,9 +78,7 @@ async def _run_signals(
                 )
                 results[sig_name] = result
             except Exception as exc:  # noqa: BLE001
-                results[sig_name] = SignalResult(
-                    signal_name=sig_name, value=0.0, metadata={"error": str(exc)}
-                )
+                results[sig_name] = SignalResult(signal_name=sig_name, value=0.0, metadata={"error": str(exc)})
         scores = [r.value for r in results.values()]
         return QuantSignals(
             ticker=ticker,
@@ -96,6 +95,7 @@ async def _run_signals(
 # Models
 # ---------------------------------------------------------------------------
 
+
 class SignalsRequest(BaseModel):
     tickers: list[str] = Field(min_length=1, max_length=20)
     end_date: str = Field(description="ISO date — e.g. '2024-12-31'")
@@ -111,6 +111,7 @@ class SignalsResponse(BaseModel):
 # POST /v2/signals  — full JSON body, suitable for code / scripts
 # ---------------------------------------------------------------------------
 
+
 @router.post(
     "/signals",
     response_model=SignalsResponse,
@@ -123,25 +124,19 @@ async def compute_signals_post(
 ) -> SignalsResponse:
     """Run momentum / value / quality signals for a list of tickers."""
     fd_key = _resolve_fd_key(req.fd_api_key, db)
-    return SignalsResponse(
-        results=await _run_signals(req.tickers, req.end_date, req.signals, fd_key)
-    )
+    return SignalsResponse(results=await _run_signals(req.tickers, req.end_date, req.signals, fd_key))
 
 
 # ---------------------------------------------------------------------------
 # GET /v2/signals  — query-string params, suitable for spreadsheets / no-code
 # ---------------------------------------------------------------------------
 
+
 @router.get(
     "/signals",
     response_model=SignalsResponse,
     summary="Compute quantitative signals (GET)",
-    description=(
-        "Spreadsheet-friendly variant.  Pass tickers as a comma-separated "
-        "string: `?tickers=AAPL,MSFT&end_date=2024-12-31`\n\n"
-        "**Google Sheets**: `=IMPORTDATA(\"http://host/v2/signals?tickers=AAPL&end_date=2024-12-31\")`\n\n"
-        "**Excel Power Query**: *Data → From Web* → paste the URL."
-    ),
+    description=("Spreadsheet-friendly variant.  Pass tickers as a comma-separated " "string: `?tickers=AAPL,MSFT&end_date=2024-12-31`\n\n" '**Google Sheets**: `=IMPORTDATA("http://host/v2/signals?tickers=AAPL&end_date=2024-12-31")`\n\n' "**Excel Power Query**: *Data → From Web* → paste the URL."),
     dependencies=[Depends(_require_auth)],
 )
 async def compute_signals_get(
@@ -155,14 +150,13 @@ async def compute_signals_get(
         raise HTTPException(status_code=422, detail="Provide 1–20 comma-separated tickers")
     signal_list = [s.strip() for s in signals.split(",") if s.strip()]
     fd_key = _resolve_fd_key(None, db)
-    return SignalsResponse(
-        results=await _run_signals(ticker_list, end_date, signal_list, fd_key)
-    )
+    return SignalsResponse(results=await _run_signals(ticker_list, end_date, signal_list, fd_key))
 
 
 # ---------------------------------------------------------------------------
 # GET /v2/signals/available
 # ---------------------------------------------------------------------------
+
 
 @router.get("/signals/available", summary="List available signal names")
 async def available_signals() -> dict[str, list[str]]:

@@ -53,8 +53,4 @@ jobs:
         run: poetry run isort --check-only .
 
       - name: Lint (flake8)
-        run: |
-          poetry run flake8 . \
-            --max-line-length=420 \
-            --exclude=.venv,__pycache__,alembic \
-            --extend-ignore=E203,W503
+        run: poetry run flake8 .

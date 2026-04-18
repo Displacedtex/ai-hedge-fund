@@ -69,13 +69,17 @@ class FDClient:
         interval_multiplier: int = 1,
     ) -> list[Price]:
         """Fetch OHLC price bars."""
-        data = self._get("/prices/", {
-            "ticker": ticker,
-            "interval": interval,
-            "interval_multiplier": interval_multiplier,
-            "start_date": start_date,
-            "end_date": end_date,
-        }, response_key="prices")
+        data = self._get(
+            "/prices/",
+            {
+                "ticker": ticker,
+                "interval": interval,
+                "interval_multiplier": interval_multiplier,
+                "start_date": start_date,
+                "end_date": end_date,
+            },
+            response_key="prices",
+        )
         return [Price(**row) for row in data] if data else []
 
     # ------------------------------------------------------------------
@@ -90,12 +94,16 @@ class FDClient:
         limit: int = 10,
     ) -> list[FinancialMetrics]:
         """Fetch financial metrics up to *end_date*."""
-        data = self._get("/financial-metrics/", {
-            "ticker": ticker,
-            "report_period_lte": end_date,
-            "period": period,
-            "limit": limit,
-        }, response_key="financial_metrics")
+        data = self._get(
+            "/financial-metrics/",
+            {
+                "ticker": ticker,
+                "report_period_lte": end_date,
+                "period": period,
+                "limit": limit,
+            },
+            response_key="financial_metrics",
+        )
         return [FinancialMetrics(**row) for row in data] if data else []
 
     # ------------------------------------------------------------------
@@ -199,7 +207,10 @@ class FDClient:
         for attempt, delay in enumerate((*self._RETRY_DELAYS, None)):
             try:
                 resp = self._session.request(
-                    method, url, timeout=self._timeout, **kwargs,
+                    method,
+                    url,
+                    timeout=self._timeout,
+                    **kwargs,
                 )
             except requests.RequestException as exc:
                 logger.warning("Request error on %s %s: %s", method, path, exc)
@@ -208,7 +219,9 @@ class FDClient:
             if resp.status_code == 429 and delay is not None:
                 logger.info(
                     "Rate limited (429), retrying in %ds (attempt %d/%d)",
-                    delay, attempt + 1, len(self._RETRY_DELAYS),
+                    delay,
+                    attempt + 1,
+                    len(self._RETRY_DELAYS),
                 )
                 time.sleep(delay)
                 continue
@@ -221,6 +234,8 @@ class FDClient:
 
         logger.warning(
             "Rate limit exhausted after %d retries on %s %s",
-            len(self._RETRY_DELAYS), method, path,
+            len(self._RETRY_DELAYS),
+            method,
+            path,
         )
         return None

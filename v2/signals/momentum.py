@@ -42,9 +42,7 @@ class MomentumSignal(BaseSignal):
                 metadata={"reason": "insufficient_data", "bars": len(prices)},
             )
 
-        closes = pd.Series(
-            {p.time[:10]: p.close for p in prices}
-        ).sort_index()
+        closes = pd.Series({p.time[:10]: p.close for p in prices}).sort_index()
 
         # 12-1 month momentum: return from ~252 trading days ago to ~21 days ago
         # skips the most recent month to avoid short-term reversal contamination

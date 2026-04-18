@@ -1,14 +1,15 @@
-from src.graph.state import AgentState, show_agent_reasoning
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.messages import HumanMessage
-from pydantic import BaseModel, Field
 import json
 import math
 from datetime import datetime, timedelta
-from typing_extensions import Literal
+
 import numpy as np
 import pandas as pd
+from langchain_core.messages import HumanMessage
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field
+from typing_extensions import Literal
 
+from src.graph.state import AgentState, show_agent_reasoning
 from src.tools.api import (
     get_company_news,
     get_financial_metrics,
@@ -18,9 +19,9 @@ from src.tools.api import (
     prices_to_df,
     search_line_items,
 )
+from src.utils.api_key import get_api_key_from_state
 from src.utils.llm import call_llm
 from src.utils.progress import progress
-from src.utils.api_key import get_api_key_from_state
 
 
 class NassimTalebSignal(BaseModel):
@@ -104,24 +105,8 @@ def nassim_taleb_agent(state: AgentState, agent_id: str = "nassim_taleb_agent"):
         black_swan_analysis = analyze_black_swan_sentinel(news, prices_df)
 
         # Aggregate scores (raw addition — max_scores create implicit weighting)
-        total_score = (
-            tail_risk_analysis["score"]
-            + antifragility_analysis["score"]
-            + convexity_analysis["score"]
-            + fragility_analysis["score"]
-            + skin_in_game_analysis["score"]
-            + volatility_regime_analysis["score"]
-            + black_swan_analysis["score"]
-        )
-        max_possible_score = (
-            tail_risk_analysis["max_score"]
-            + antifragility_analysis["max_score"]
-            + convexity_analysis["max_score"]
-            + fragility_analysis["max_score"]
-            + skin_in_game_analysis["max_score"]
-            + volatility_regime_analysis["max_score"]
-            + black_swan_analysis["max_score"]
-        )
+        total_score = tail_risk_analysis["score"] + antifragility_analysis["score"] + convexity_analysis["score"] + fragility_analysis["score"] + skin_in_game_analysis["score"] + volatility_regime_analysis["score"] + black_swan_analysis["score"]
+        max_possible_score = tail_risk_analysis["max_score"] + antifragility_analysis["max_score"] + convexity_analysis["max_score"] + fragility_analysis["max_score"] + skin_in_game_analysis["max_score"] + volatility_regime_analysis["max_score"] + black_swan_analysis["max_score"]
 
         analysis_data[ticker] = {
             "ticker": ticker,
@@ -316,7 +301,7 @@ def analyze_antifragility(metrics: list, line_items: list, market_cap: float | N
     if len(op_margins) >= 3:
         mean_margin = sum(op_margins) / len(op_margins)
         variance = sum((m - mean_margin) ** 2 for m in op_margins) / len(op_margins)
-        std_margin = variance ** 0.5
+        std_margin = variance**0.5
         cv = std_margin / abs(mean_margin) if mean_margin != 0 else float("inf")
 
         if cv < 0.15 and mean_margin > 0.15:
@@ -352,9 +337,7 @@ def analyze_antifragility(metrics: list, line_items: list, market_cap: float | N
     return {"score": score, "max_score": 10, "details": "; ".join(reasoning)}
 
 
-def analyze_convexity(
-    metrics: list, line_items: list, prices_df: pd.DataFrame, market_cap: float | None
-) -> dict[str, any]:
+def analyze_convexity(metrics: list, line_items: list, prices_df: pd.DataFrame, market_cap: float | None) -> dict[str, any]:
     """Measure asymmetric payoff potential: R&D optionality, upside/downside ratio, cash optionality."""
     if not metrics and not line_items and prices_df.empty:
         return {"score": 0, "max_score": 10, "details": "Insufficient data for convexity analysis"}
@@ -495,7 +478,7 @@ def analyze_fragility(metrics: list, line_items: list) -> dict[str, any]:
     if len(earnings_growth_values) >= 3:
         mean_eg = sum(earnings_growth_values) / len(earnings_growth_values)
         variance = sum((e - mean_eg) ** 2 for e in earnings_growth_values) / len(earnings_growth_values)
-        std_eg = variance ** 0.5
+        std_eg = variance**0.5
 
         if std_eg < 0.20:
             score += 2
@@ -732,22 +715,17 @@ def generate_taleb_output(
             ),
             (
                 "human",
-                "Ticker: {ticker}\n"
-                "Facts:\n{facts}\n\n"
-                "Return exactly:\n"
-                "{{\n"
-                '  "signal": "bullish" | "bearish" | "neutral",\n'
-                '  "confidence": int,\n'
-                '  "reasoning": "short justification"\n'
-                "}}",
+                "Ticker: {ticker}\n" "Facts:\n{facts}\n\n" "Return exactly:\n" "{{\n" '  "signal": "bullish" | "bearish" | "neutral",\n' '  "confidence": int,\n' '  "reasoning": "short justification"\n' "}}",
             ),
         ]
     )
 
-    prompt = template.invoke({
-        "facts": json.dumps(facts, separators=(",", ":"), ensure_ascii=False),
-        "ticker": ticker,
-    })
+    prompt = template.invoke(
+        {
+            "facts": json.dumps(facts, separators=(",", ":"), ensure_ascii=False),
+            "ticker": ticker,
+        }
+    )
 
     def create_default_nassim_taleb_signal():
         return NassimTalebSignal(signal="neutral", confidence=50, reasoning="Insufficient data")
