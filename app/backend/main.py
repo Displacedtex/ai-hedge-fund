@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import logging
@@ -17,11 +19,18 @@ app = FastAPI(title="AI Hedge Fund API", description="Backend API for AI Hedge F
 # Initialize database tables (this is safe to run multiple times)
 Base.metadata.create_all(bind=engine)
 
-# Configure CORS
+# CORS: allow the local frontend always.
+# When V2_API_KEY is set the server is assumed to be externally accessible, so
+# we also allow all origins for the /v2/* routes (direct API calls from scripts
+# and spreadsheets don't send an Origin header, so CORS is moot for them, but
+# browser-based tools like Retool / Observable need this).
+_local_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+_cors_origins = ["*"] if os.environ.get("V2_API_KEY") else _local_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],  # Frontend URLs
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=not os.environ.get("V2_API_KEY"),  # credentials + wildcard is disallowed
     allow_methods=["*"],
     allow_headers=["*"],
 )
